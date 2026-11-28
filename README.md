@@ -60,12 +60,6 @@ targets:
       create: true
 ```
 
-> **Note:** As of chart v0.4.0, Kubernetes `networking.k8s.io/Ingress` is no
-> longer supported. Routing is handled exclusively via the Gateway API
-> (`HTTPRoute`). The Gateway API CRDs must be installed in the cluster. The
-> `global.gateway.httpRoutes.enabled` flag and per-target `ingress:` config
-> have been removed; migrate `ingress:` blocks to `httpRoute:`.
-
 ![oidc-apps architecture](images/oidc-apps-d2.svg)
 
 ## Installation
@@ -130,8 +124,8 @@ See [example/kind-setup/README.md](example/kind-setup/README.md) for details.
 
 ## Release Process
 
-Releases are triggered by pushing a semver tag — the tag is the single source
-of truth (there is no VERSION file):
+Releases are triggered by pushing a stable `vX.Y.Z` tag — the tag is the single
+source of truth (there is no VERSION file):
 
 ```bash
 git tag v0.0.1
@@ -140,15 +134,15 @@ git push origin v0.0.1
 
 This runs the [`Release`](.github/workflows/release.yml) workflow, which:
 
+- resolves the existing tag to a commit and runs lint, tests, and builds on it
+  before publishing;
 - builds per-arch images on native runners;
-- assembles `:vX.Y.Z` and `:latest` multi-arch indices for both `oidc-apps` and
-  `kube-rbac-proxy` and pushes them to `ghcr.io/nickytd/oidc-apps/`;
+- assembles `:vX.Y.Z` multi-arch indices for both `oidc-apps` and
+  `kube-rbac-proxy` and pushes them to `ghcr.io/nickytd/oidc-apps/`; only the
+  highest stable repository tag also updates `:latest`;
 - pushes the Helm chart to `oci://ghcr.io/nickytd/oidc-apps/charts` with
-  `--version X.Y.Z --app-version vX.Y.Z`;
+  `--version X.Y.Z --app-version vX.Y.Z` after both image manifests succeed;
 - creates the GitHub Release.
-
-A failed run can be re-driven via the workflow's `workflow_dispatch` input (tag
-name).
 
 The chart `version` (the chart-shape version, distinct from `appVersion`) is
 bumped manually in a separate PR when chart values change.

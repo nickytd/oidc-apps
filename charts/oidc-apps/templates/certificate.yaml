@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 nickytd
 # SPDX-License-Identifier: Apache-2.0
+{{- if .Values.certificate.issuerRef }}
 ---
-{{- if .Values.certificate.create -}}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -11,11 +11,11 @@ metadata:
     {{- include "oidc-apps.certificateLabels" . | nindent 4 }}
 spec:
   dnsNames:
-    - {{ include "oidc-apps.fullname" . }}.svc
     - {{ include "oidc-apps.fullname" . }}.{{.Release.Namespace}}.svc
     - {{ include "oidc-apps.fullname" . }}.{{.Release.Namespace}}.svc.cluster.local
   issuerRef:
-    kind: Issuer
-    name: {{ include "oidc-apps.clusterRoleName" . }}
-  secretName: {{ include "oidc-apps.certificateSecretName" . }}
+    name: {{ .Values.certificate.issuerRef.name | quote }}
+    kind: {{ default "Issuer" .Values.certificate.issuerRef.kind | quote }}
+    group: {{ default "cert-manager.io" .Values.certificate.issuerRef.group | quote }}
+  secretName: {{ include "oidc-apps.certificateSecretName" . | quote }}
 {{- end }}

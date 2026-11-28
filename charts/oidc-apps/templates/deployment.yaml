@@ -54,9 +54,7 @@ spec:
           - "--log-format={{ .Values.logFormat }}"
           - "--log-level={{ .Values.logLevel }}"
           - "--config=/etc/controller.yaml"
-          - "--use-cert-manager={{ .Values.certificate.create }}"
           - "--webhook-certs-dir=/etc/webhook"
-          - "--webhook-name={{ include "oidc-apps.fullname" . }}"
           - "--webhook-port={{ .Values.service.port | int }}"
           {{- if .Values.imagePullSecrets }}
           {{- with (index .Values.imagePullSecrets 0) }}
@@ -99,6 +97,7 @@ spec:
           volumeMounts:
             - mountPath: /etc/webhook
               name: certs
+              readOnly: true
             - mountPath: /etc/controller.yaml
               name: configuration
               subPath: controller.yaml
@@ -123,15 +122,10 @@ spec:
               {{- include "oidc-apps.selectorLabels" . | nindent 14 }}
       volumes:
         - name: certs
-        {{- if .Values.certificate.create }}
           projected:
             sources:
               - secret:
-                  name: {{ include "oidc-apps.certificateSecretName" . }}
-        {{- else }}
-          emptyDir:
-            medium: Memory
-        {{- end }}
+                  name: {{ include "oidc-apps.certificateSecretName" . | quote }}
         - name: configuration
           secret:
             secretName: {{ include "oidc-apps.fullname" . }}

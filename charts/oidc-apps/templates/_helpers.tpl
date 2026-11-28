@@ -65,11 +65,10 @@ app.kubernetes.io/component: certificate
 Create the name of the certificate secret to use
 */}}
 {{- define "oidc-apps.certificateSecretName" -}}
-{{- if .Values.certificate.create }}
-{{- $defaultSecretName :=  printf "%s-%s" (include "oidc-apps.fullname" .) "webhook-tls-cert" -}}
-{{- default $defaultSecretName .Values.certificate.secretName }}
+{{- if .Values.certificate.issuerRef }}
+{{- printf "%s-webhook-tls-cert" (include "oidc-apps.fullname" .) }}
 {{- else }}
-{{- default "default" "" }}
+{{- .Values.certificate.secretRef.name }}
 {{- end }}
 {{- end }}
 

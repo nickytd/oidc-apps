@@ -37,7 +37,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
-	"github.com/nickytd/oidc-apps/pkg/certificates"
 	"github.com/nickytd/oidc-apps/pkg/configuration"
 	"github.com/nickytd/oidc-apps/pkg/constants"
 	"github.com/nickytd/oidc-apps/pkg/controllers"
@@ -121,10 +120,6 @@ func RunController(ctx context.Context, o *Options) error {
 		}
 	}
 
-	// NAMESPACE is a required environment variable for the oidc-apps-controller certificate manager
-	if !o.useCertManager && os.Getenv(constants.NAMESPACE) == "" {
-		return errors.New("NAMESPACE environment variable is not set")
-	}
 	// NAMESPACE is a required environment variable for the image pull secret reconciler
 	if o.registrySecret != "" && os.Getenv(constants.NAMESPACE) == "" {
 		return errors.New("NAMESPACE environment variable is not set")
@@ -171,10 +166,6 @@ func RunController(ctx context.Context, o *Options) error {
 
 	if err := addStatefulSetController(mgr, o); err != nil {
 		return fmt.Errorf("could not initialize statefulset controller: %w", err)
-	}
-
-	if err := addWebhookCertificateManager(mgr, o); err != nil {
-		return fmt.Errorf("could not initialize webhook certificate manager: %w", err)
 	}
 
 	if err := addPrivateRegistrySecretControllers(mgr, o); err != nil {
@@ -375,20 +366,6 @@ func addStatefulSetController(mgr manager.Manager, o *Options) error {
 			RegistrySecretName:  o.registrySecret,
 			ControllerNamespace: os.Getenv(constants.NAMESPACE),
 		})
-}
-
-// Add certificate manager in case no external certificate manager is available
-func addWebhookCertificateManager(mgr manager.Manager, o *Options) error {
-	if !o.useCertManager {
-		certManager, err := certificates.New(o.webhookCertsDir, o.webhookName, os.Getenv(constants.NAMESPACE), mgr.GetClient(), mgr.GetConfig())
-		if err != nil {
-			return err
-		}
-
-		return mgr.Add(certManager)
-	}
-
-	return nil
 }
 
 // Add namespace && image pull secret reconcilers if the registry-secret parameter is present

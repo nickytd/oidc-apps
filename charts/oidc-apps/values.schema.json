@@ -63,15 +63,74 @@
     },
     "certificate": {
       "type": "object",
+      "description": "Exactly one of issuerRef or secretRef is required for externally managed webhook TLS.",
+      "additionalProperties": false,
       "properties": {
-        "create": {
-          "type": "boolean",
-          "description": "Use cert-manager for webhook certificates"
+        "issuerRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Existing issuer for the chart-created cert-manager Certificate.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Issuer kind; defaults to Issuer."
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Issuer API group; defaults to cert-manager.io."
+            }
+          },
+          "required": [
+            "name"
+          ]
         },
-        "secretName": {
-          "type": ["string", "null"]
+        "secretRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Existing TLS Secret in the release namespace, with tls.crt, tls.key, ca.crt and permission for cainjector to inject its CA.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+            }
+          },
+          "required": [
+            "name"
+          ]
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "issuerRef"
+          ],
+          "not": {
+            "required": [
+              "secretRef"
+            ]
+          }
+        },
+        {
+          "required": [
+            "secretRef"
+          ],
+          "not": {
+            "required": [
+              "issuerRef"
+            ]
+          }
+        }
+      ]
     },
     "clusterRole": {
       "type": "object",
@@ -613,5 +672,5 @@
       }
     }
   },
-  "required": ["image", "service"]
+  "required": ["image", "service", "certificate"]
 }

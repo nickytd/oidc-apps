@@ -18,9 +18,24 @@ func TestAddFlags(t *testing.T) {
 	o.AddFlags(flagSet)
 
 	// Test parsing the flag
-	err := flagSet.Parse([]string{"--config=test-config.yaml"})
+	err := flagSet.Parse([]string{"--config=test-config.yaml", "--webhook-certs-dir=/etc/webhook/certs"})
 	g.Expect(err).NotTo(HaveOccurred())
 	g.Expect(o.controllerConfigPath).To(Equal("test-config.yaml"))
+	g.Expect(o.webhookCertsDir).To(Equal("/etc/webhook/certs"))
+}
+
+func TestAddFlagsRejectCertificateManagementOptions(t *testing.T) {
+	for _, flag := range []string{"--use-cert-manager=true", "--use-cert-manager=false", "--webhook-name=controller"} {
+		t.Run(flag, func(t *testing.T) {
+			g := NewWithT(t)
+			o := &Options{}
+			flagSet := pflag.NewFlagSet("test", pflag.ContinueOnError)
+			o.AddFlags(flagSet)
+
+			err := flagSet.Parse([]string{flag})
+			g.Expect(err).To(MatchError(ContainSubstring("unknown flag")))
+		})
+	}
 }
 
 func TestAddFlagsDefaults(t *testing.T) {
@@ -36,9 +51,7 @@ func TestAddFlagsDefaults(t *testing.T) {
 
 	// Check defaults are applied after parsing
 	g.Expect(o.controllerConfigPath).To(Equal("extension-config.yaml"))
-	g.Expect(o.useCertManager).To(BeFalse())
 	g.Expect(o.webhookPort).To(Equal(10250))
 	g.Expect(o.metricsPort).To(Equal(8080))
 	g.Expect(o.webhookCertsDir).To(Equal("./certs"))
-	g.Expect(o.webhookName).To(Equal("oidc-apps-controller"))
 }

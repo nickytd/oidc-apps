@@ -8,8 +8,10 @@ metadata:
   labels:
     {{- include "oidc-apps.labels" . | nindent 4 }}
   annotations:
-    {{- if .Values.certificate.create }}
+    {{- if .Values.certificate.issuerRef }}
     cert-manager.io/inject-ca-from: {{ include "oidc-apps.certificateRef" . }}
+    {{- else }}
+    cert-manager.io/inject-ca-from-secret: {{ printf "%s/%s" .Release.Namespace .Values.certificate.secretRef.name | quote }}
     {{- end }}
 webhooks:
   - name: {{ include "oidc-apps.fullname" . }}-pods.oidc-apps.io

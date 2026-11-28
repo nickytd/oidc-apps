@@ -21,13 +21,6 @@ rules:
   - apiGroups: [ "coordination.k8s.io" ]
     resources: [ "leases" ]
     verbs: [ "create", "get", "list", "update", "patch", "watch", "delete" ]
-  - apiGroups: ["admissionregistration.k8s.io"]
-    resources: ["mutatingwebhookconfigurations"]
-    verbs: [ "list", "watch" ]
-  - apiGroups: ["admissionregistration.k8s.io"]
-    resources: ["mutatingwebhookconfigurations"]
-    resourceNames: [ {{ include "oidc-apps.fullname" . | quote }} ]
-    verbs: [ "get", "update" ]
   {{- if .Values.vpa.enabled }}
   - apiGroups: [ "autoscaling.k8s.io" ]
     resources: [ "verticalpodautoscalers" ]

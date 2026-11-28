@@ -158,7 +158,6 @@ clean:
 
 .PHONY: test
 test: tidy
-	@go generate $(SRC_DIRS)
 	@$(GO_TOOL) gotestsum --format-hide-empty-pkg $(REPO_ROOT)/cmd/... $(REPO_ROOT)/pkg/...
 
 .PHONY: envtest
@@ -170,7 +169,7 @@ envtest: tidy
 		-p path 2>/dev/null || true) \
 		$(GO_TOOL) gotestsum \
 			--format-hide-empty-pkg \
-			$(REPO_ROOT)/test/... \
+			$(REPO_ROOT)/test/e2e/... \
 			--ginkgo.v \
 			-timeout 10m
 

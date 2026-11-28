@@ -22,7 +22,12 @@ Configuration:
   - VPA enabled: {{ .Values.vpa.enabled }}
   - HTTPRoute support: always on (Gateway API)
   - Managed Gateway: {{ if and .Values.global .Values.global.gateway }}{{ .Values.global.gateway.managed }}{{ else }}false{{ end }}
-  - cert-manager integration: {{ .Values.certificate.create }}
+  - Webhook TLS Secret: {{ include "oidc-apps.certificateSecretName" . }}
+{{- if .Values.certificate.issuerRef }}
+  - Certificate issuer: {{ default "Issuer" .Values.certificate.issuerRef.kind }}/{{ .Values.certificate.issuerRef.name }}
+{{- else }}
+  - Certificate source: existing Secret
+{{- end }}
 
 HTTPRoute Support:
   Routing is handled exclusively via the Gateway API (HTTPRoute). Ensure that
@@ -32,11 +37,14 @@ HTTPRoute Support:
   To install Gateway API CRDs:
     kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.0.0/standard-install.yaml
 
-{{- if not .Values.certificate.create }}
-
 Certificate Management:
-  cert-manager integration is disabled. The controller will manage its own
-  webhook certificates. Certificates are stored in memory and rotated automatically.
+  The controller reads externally managed webhook certificates from the TLS Secret.
+  cert-manager cainjector must be running to populate the webhook CA bundle.
+{{- if .Values.certificate.issuerRef }}
+  Ensure the referenced issuer exists and the Certificate becomes Ready.
+{{- else }}
+  The Secret must exist in {{ .Release.Namespace }}, contain tls.crt, tls.key and ca.crt,
+  and have cert-manager.io/allow-direct-injection: "true". Its owner must renew it.
 {{- end }}
 
 For more information, visit:

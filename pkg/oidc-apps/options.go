@@ -7,14 +7,12 @@ import "github.com/spf13/pflag"
 
 // Options holds th controller starup parameters
 type Options struct {
-	useCertManager       bool
 	enableVpa            bool
 	webhookPort          int
 	metricsPort          int
 	controllerConfigPath string
 	cacheSelectorString  string
 	webhookCertsDir      string
-	webhookName          string
 	registrySecret       string
 }
 
@@ -24,14 +22,10 @@ func (o *Options) AddFlags(flagSet *pflag.FlagSet) {
 		"The file path to the extension configuration yaml.")
 	flagSet.StringVar(&o.registrySecret, "registry-secret", "",
 		"The image pull secret for pull oidc-apps-controller container images")
-	flagSet.BoolVar(&o.useCertManager, "use-cert-manager", false,
-		"Denotes if the webhook certificates are externally managed by a cert-manager.io instance or by this controller.")
 	flagSet.BoolVar(&o.enableVpa, "enable-vpa", false,
 		"Enables VPA (VerticalPodAutoscaler) support. Requires the VPA CRD to be installed in the cluster.")
 	flagSet.StringVar(&o.webhookCertsDir, "webhook-certs-dir", "./certs",
 		"The directory containing webhook serving tls.key, tls.crt certificates")
-	flagSet.StringVar(&o.webhookName, "webhook-name", "oidc-apps-controller",
-		"The name of the oidc-apps controller webhook ")
 	flagSet.IntVar(&o.webhookPort, "webhook-port", 10250,
 		"The port of the oidc-apps controller webhook ")
 	flagSet.IntVar(&o.metricsPort, "metrics-port", 8080,

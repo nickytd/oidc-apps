@@ -26,6 +26,20 @@ echo "==> Loading images into Kind..."
 kind load docker-image ghcr.io/nickytd/oidc-apps/oidc-apps:latest --name "${CLUSTER_NAME}"
 kind load docker-image ghcr.io/nickytd/oidc-apps/kube-rbac-proxy:latest --name "${CLUSTER_NAME}"
 
+echo "==> Installing cert-manager (includes CRDs, webhook, and CA injector)..."
+helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
+  --version v1.21.3 \
+  --namespace cert-manager \
+  --create-namespace \
+  --set crds.enabled=true \
+  --wait \
+  --wait-for-jobs \
+  --timeout=180s
+
+kubectl wait --for=condition=Established \
+  crd/certificates.cert-manager.io crd/issuers.cert-manager.io \
+  --timeout=120s
+
 echo "==> Installing Envoy Gateway (includes Gateway API CRDs)..."
 helm upgrade --install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
   --version v1.7.3 \
@@ -78,9 +92,14 @@ DEX_GATEWAY_SVC=$(kubectl get svc -n envoy-gateway-system -l gateway.envoyproxy.
 kubectl patch -n envoy-gateway-system "${DEX_GATEWAY_SVC}" --type='json' \
   -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30556}]'
 
-echo "==> Installing oidc-apps-controller..."
+echo "==> Creating the webhook certificate issuer..."
 kubectl create namespace oidc-apps --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f "${SCRIPT_DIR}/webhook-issuer.yaml"
+kubectl wait --namespace oidc-apps \
+  --for=condition=Ready issuer/oidc-apps-webhook \
+  --timeout=120s
 
+echo "==> Installing oidc-apps-controller..."
 kubectl delete mutatingwebhookconfiguration oidc-apps 2>/dev/null || true
 
 kubectl create secret tls wildcard-tls \
@@ -97,6 +116,14 @@ rm -f "${SCRIPT_DIR}/oidc-apps-config-resolved.yaml"
 
 echo "==> Applying RBAC..."
 kubectl apply -f "${SCRIPT_DIR}/rbac.yaml"
+
+echo "==> Waiting for the webhook certificate and CA bundle..."
+kubectl wait --namespace oidc-apps \
+  --for=condition=Ready certificate/oidc-apps \
+  --timeout=180s
+kubectl wait --for=jsonpath='{.webhooks[0].clientConfig.caBundle}' \
+  mutatingwebhookconfiguration/oidc-apps \
+  --timeout=120s
 
 echo "==> Waiting for oidc-apps controller to be ready..."
 kubectl wait --namespace oidc-apps \

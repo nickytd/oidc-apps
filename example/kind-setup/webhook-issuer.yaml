@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 nickytd
+# SPDX-License-Identifier: Apache-2.0
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: oidc-apps-webhook
+  namespace: oidc-apps
+spec:
+  selfSigned: {}

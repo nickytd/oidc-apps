@@ -134,8 +134,8 @@ git push origin v0.0.1
 
 This runs the [`Release`](.github/workflows/release.yml) workflow, which:
 
-- resolves the existing tag to a commit and runs lint, tests, and builds on it
-  before publishing;
+- validates the triggering tag and runs lint, tests, and builds on the event's
+  commit before publishing;
 - builds per-arch images on native runners;
 - assembles `:vX.Y.Z` multi-arch indices for both `oidc-apps` and
   `kube-rbac-proxy` and pushes them to `ghcr.io/nickytd/oidc-apps/`; only the
@@ -143,6 +143,10 @@ This runs the [`Release`](.github/workflows/release.yml) workflow, which:
 - pushes the Helm chart to `oci://ghcr.io/nickytd/oidc-apps/charts` with
   `--version X.Y.Z --app-version vX.Y.Z` after both image manifests succeed;
 - creates the GitHub Release.
+
+Releases run only on tag pushes. To retry a failed release, use **Re-run failed
+jobs** on its GitHub Actions run; the rerun uses the original tag and commit.
+Manual workflow dispatch is not enabled.
 
 The chart `version` (the chart-shape version, distinct from `appVersion`) is
 bumped manually in a separate PR when chart values change.

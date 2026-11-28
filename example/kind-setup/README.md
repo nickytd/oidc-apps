@@ -3,6 +3,8 @@
 This example demonstrates the oidc-apps controller protecting a Grafana instance
 using [Dex](https://dexidp.io/) as the OIDC identity provider and
 [Envoy Gateway](https://gateway.envoyproxy.io/) (Gateway API) as the routing entry-point.
+[cert-manager](https://cert-manager.io/) supplies and renews the controller's
+webhook certificate and injects its CA bundle.
 
 ## Architecture
 
@@ -41,16 +43,42 @@ Login credentials:
 
 1. Creates a Kind cluster with a port mapping (host:443 → container:30443)
 2. Builds and loads the controller and kube-rbac-proxy images
-3. Installs Envoy Gateway (provides Gateway API CRDs and data plane)
-4. Deploys Dex (OIDC provider) and Grafana
-5. Creates a self-signed wildcard TLS certificate for `*.127.0.0.1.nip.io`
-6. Configures a Gateway with HTTPS listener and an HTTPRoute for Dex
-7. Patches the gateway service to use NodePort 30443
-8. Patches CoreDNS so in-cluster pods resolve `*.127.0.0.1.nip.io` to the
-   gateway ClusterIP (required for oauth2-proxy ↔ Dex communication)
-9. Installs the oidc-apps controller with the OIDC CA bundle
+3. Installs cert-manager v1.21.3 with CRDs, its webhook, and cainjector, and waits
+   for readiness
+4. Installs Envoy Gateway (provides Gateway API CRDs and data plane)
+5. Deploys Dex (OIDC provider) and Grafana
+6. Creates self-signed TLS certificates for Dex and `*.127.0.0.1.nip.io`
+7. Configures the Dex Gateway and HTTPRoute and sets NodePort 30556
+8. Creates the `oidc-apps` namespace and a self-signed webhook Issuer, and waits
+   for the Issuer to be ready
+9. Installs the oidc-apps controller with the OIDC CA bundle and
+   `certificate.issuerRef` pointing to that Issuer
 10. Applies RBAC (SubjectAccessReview permissions + user authorization)
-11. Restarts Grafana to trigger sidecar injection
+11. Waits for the webhook Certificate, injected CA bundle, and controller
+12. Patches the managed gateway service to use NodePort 30443
+13. Patches CoreDNS so in-cluster pods resolve `*.127.0.0.1.nip.io` to the
+    gateway ClusterIP (required for oauth2-proxy ↔ Dex communication)
+14. Restarts Grafana to trigger sidecar injection
+
+## Webhook TLS
+
+The chart requires exactly one of `certificate.issuerRef` or
+`certificate.secretRef`. This example uses the namespaced Issuer in
+[`webhook-issuer.yaml`](webhook-issuer.yaml), which the setup script creates
+before installing the chart. The chart creates the `oidc-apps` Certificate;
+cert-manager issues and renews the `oidc-apps-webhook-tls-cert` Secret, and
+cainjector populates the mutating webhook's CA bundle. The controller loads the
+mounted certificate and key; it does not create certificates or manage their CA
+bundle.
+
+Keep cert-manager, cainjector, and the Issuer available for certificate renewal
+and CA bundle updates. The script waits for these dependencies and the
+controller before restarting Grafana to trigger admission. This self-signed
+Issuer is for the local demo; use your established Issuer or ClusterIssuer for
+other environments.
+
+Dex and gateway TLS remain separate: the setup script creates their
+certificates with OpenSSL and supplies the Dex CA bundle to the controller.
 
 ## Files
 
@@ -61,6 +89,7 @@ Login credentials:
 | `dex.yaml`             | Dex deployment, config, and service                  |
 | `grafana.yaml`         | Grafana deployment, service account, and service     |
 | `gateway.yaml`         | GatewayClass, Gateway, and Dex HTTPRoute             |
+| `webhook-issuer.yaml`  | Namespaced cert-manager Issuer for webhook TLS       |
 | `oidc-apps-config.yaml`| oidc-apps controller Helm values (targets, OIDC config) |
 | `rbac.yaml`            | RBAC for SubjectAccessReview and user authorization  |
 

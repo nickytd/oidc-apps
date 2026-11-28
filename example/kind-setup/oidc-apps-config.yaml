@@ -1,5 +1,11 @@
 replicas: 1
 
+certificate:
+  issuerRef:
+    name: oidc-apps-webhook
+    kind: Issuer
+    group: cert-manager.io
+
 global:
   oauth2Proxy:
     scope: "openid email profile"

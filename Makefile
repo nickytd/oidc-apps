@@ -53,10 +53,10 @@ ld_flags                     = -w -s \
 # Targets                               #
 #########################################
 .DEFAULT_GOAL := all
-all: check build test envtest
+all: check build test test-chart envtest
 
 .PHONY: verify
-verify: check check-go-fix test envtest sast
+verify: check check-go-fix test test-chart envtest sast
 
 #################################################################
 # Rules related to binary build, Docker image build and release #
@@ -172,6 +172,13 @@ envtest: tidy
 			$(REPO_ROOT)/test/e2e/... \
 			--ginkgo.v \
 			-timeout 10m
+
+.PHONY: test-chart
+test-chart:
+	@command -v helm >/dev/null || { echo "Helm is required for chart tests"; exit 1; }
+	@helm lint charts/oidc-apps --strict --set certificate.issuerRef.name=ca-issuer --set certificate.issuerRef.kind=ClusterIssuer
+	@helm lint charts/oidc-apps --strict --set certificate.secretRef.name=existing-tls
+	@go test -v -count=1 ./test/chart/...
 
 .PHONY: add-license-headers
 add-license-headers: tidy

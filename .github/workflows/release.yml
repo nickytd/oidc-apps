@@ -58,8 +58,11 @@ jobs:
           go-version-file: "go.mod"
           cache: false
 
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
       - name: Lint, test, and build release commit
-        run: make lint test envtest build docker-images
+        run: make lint test test-chart envtest build docker-images
 
       - name: Verify committed modules and generated files
         run: git diff --exit-code

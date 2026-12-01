@@ -78,8 +78,8 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/coder/websocket v1.8.15 // indirect
 	github.com/curioswitch/go-reassign v0.3.0 // indirect
-	github.com/d2lang/brotli v0.1.0 // indirect
-	github.com/d2lang/d2 v0.10.0 // indirect
+	github.com/d2lang/brotli v0.2.0 // indirect
+	github.com/d2lang/d2 v0.10.1 // indirect
 	github.com/d2lang/dagro v0.4.1 // indirect
 	github.com/d2lang/elk-go v0.3.2 // indirect
 	github.com/d2lang/mathjax-go v0.1.2 // indirect

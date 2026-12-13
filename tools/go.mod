@@ -1,6 +1,6 @@
 module github.com/nickytd/oidc-apps/tools
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	github.com/d2lang/d2
